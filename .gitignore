@@ -1,0 +1,14 @@
+# Dependencies & bundled Windows Node runtime
+node_modules/
+runtime/
+
+# Live data: Samsara share links (live GPS) and customer loads - never commit
+data/
+
+# Misc
+*.tmp
+*.log
+.env
+.agents/
+.DS_Store
+Thumbs.db

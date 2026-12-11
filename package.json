@@ -1,0 +1,13 @@
+{
+  "name": "eta-tracker",
+  "version": "1.0.0",
+  "description": "Auto-updating truck ETA dashboard using Samsara live share links",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

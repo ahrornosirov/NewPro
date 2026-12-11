@@ -1,0 +1,7 @@
+node_modules
+runtime
+data
+.git
+.agents
+*.bat
+*.tmp

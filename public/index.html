@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ETA Tracker — Dispatch Operations</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div class="app">
+  <!-- Operational Rail -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L4 5v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V5l-8-3z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-name">ETA Tracker</div>
+        <div class="brand-sub" id="brandSub">Prototype :3001</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#board" data-view="board" class="nav-item active">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dispatch Board</span><span class="nav-badge" id="navActive">0</span>
+      </a>
+      <a href="#detention" data-view="detention" class="nav-item">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>Detention &amp; Times</span><span class="nav-badge" id="navAtStop">0</span>
+      </a>
+      <a href="#fleet" data-view="fleet" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M1 4h14v12H1z"/><path d="M15 8h4l4 4v4h-8V8z"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/></svg>
+        <span>My Trucks</span><span class="nav-badge" id="navFleet">0</span>
+      </a>
+      <a href="#history" data-view="history" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Completed Loads</span>
+      </a>
+    </nav>
+
+    <div class="rail-footer">
+      <div class="sync">
+        <div class="sync-row"><span class="dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
+        <div class="sync-bar"><div id="syncBar"></div></div>
+        <div class="sync-sub" id="syncSub">Auto-refresh every 2 min</div>
+      </div>
+      <div class="rail-rules">
+        <span>Geofence 0.5 mi</span>
+        <span>Alerts 2h stop / 15m transit</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">Dispatch Board</h1>
+        <div class="page-sub" id="pageSub"></div>
+      </div>
+      <div class="top-actions">
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="search" type="search" placeholder="Search truck, load, city, broker…" />
+        </div>
+        <button class="btn primary" id="pasteTripBtn" data-board-only>
+          <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+          Paste Trip
+        </button>
+        <button class="btn" id="copyAll" data-board-only>
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy All
+        </button>
+        <button class="btn" id="soundToggle" data-board-only title="Toggle alert chime">
+          <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="soundLabel">Alerts On</span>
+        </button>
+        <a class="btn primary hidden" id="exportCsvBtn" href="/api/detention.csv" download>
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </a>
+        <button class="btn" id="refreshAll" title="Refresh GPS now">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          Refresh
+        </button>
+        <button class="btn primary hidden" id="addTruckBtn">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add Truck
+        </button>
+      </div>
+    </header>
+
+    <!-- Dispatch board -->
+    <section id="view-board" class="view">
+      <div id="alertBanner" class="alert-banner hidden"></div>
+      <div class="telemetry-strip" id="kpis"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="tabs" id="tabs"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="boardTable">
+            <thead>
+              <tr>
+                <th>Truck</th><th>Load / Ref</th><th>Location</th><th class="num">Miles</th>
+                <th>Status</th><th>Target stop</th><th>ETA</th><th>Appointment</th><th>Buffer</th><th class="right">Update</th>
+              </tr>
+            </thead>
+            <tbody id="boardBody"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="boardEmpty"></div>
+      </div>
+    </section>
+
+    <!-- Detention & Stop Times -->
+    <section id="view-detention" class="view hidden">
+      <div class="callout">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <div><b>Automatic arrival and departure logging.</b> Stops with a street address auto-log arrival within <b>0.5 mi</b> (setting status to <b>at shipper</b> or <b>at receiver</b>) and log departure after leaving <b>0.75 mi</b>. Click any active load row to edit times manually.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="tabs" id="detentionTabs"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="detentionTable">
+            <thead>
+              <tr>
+                <th>Truck</th><th>Load / Ref</th><th>Stop</th><th>Facility &amp; address</th>
+                <th>Appointment</th><th>Arrived (In)</th><th>Departed (Out)</th><th>Total time</th><th class="right">Report</th>
+              </tr>
+            </thead>
+            <tbody id="detentionBody"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="detentionEmpty">
+          <div class="empty-title">No stop times recorded yet</div>
+          <div>Paste a trip or assign a load with a street address to track pickup and delivery times automatically.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fleet -->
+    <section id="view-fleet" class="view hidden">
+      <div class="callout">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <div><b>Permanent fleet directory.</b> Add each truck once with its Samsara live share link (valid ~1 year). Daily trips are assigned from the Dispatch Board using <b>Paste Trip</b>.</div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Truck</th><th>Driver</th><th>Last known location</th><th>Last GPS</th><th>Samsara link</th><th>Expires</th><th class="right">Actions</th></tr>
+            </thead>
+            <tbody id="fleetBody"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="fleetEmpty">
+          <div class="empty-title">No trucks in your fleet yet</div>
+          <div>Click <b>Add Truck</b> to register a truck and its Samsara share link.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="view-history" class="view hidden">
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Completed</th><th>Truck</th><th>Load / Ref</th><th>Destination</th><th>Appointment</th><th>Stop times</th><th class="right">Report</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="historyEmpty">
+          <div class="empty-title">No completed loads yet</div>
+          <div>When a load finishes delivering, open the truck drawer and select <b>Complete Load</b>.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Truck Inspector Drawer -->
+<div class="scrim hidden" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-id">
+      <span class="drawer-kicker">Unit</span>
+      <div class="drawer-title" id="dTitle">#—</div>
+    </div>
+    <div class="drawer-head-actions">
+      <button class="btn sm primary" id="dPasteTrip" title="Paste trip message for this truck">
+        <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        Paste Trip
+      </button>
+      <button class="icon-btn" id="dClose" title="Close (Esc)">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <div id="dLive"></div>
+    <div id="dStops"></div>
+
+    <form id="loadForm" class="form-panel" autocomplete="off">
+      <div class="section-head">
+        <div class="section-title">Edit Load &amp; Stops</div>
+        <button type="button" class="btn sm ghost" id="addStopRow">+ Add Stop</button>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>Load # (Ref #)</span><input name="loadNumber" class="mono" placeholder="TR-0000016545-01" /></label>
+        <label class="field"><span>Status override</span>
+          <select name="statusOverride">
+            <option value="">Auto (GPS / Geofence)</option>
+            <option>rolling</option><option>stopped</option><option>at shipper</option><option>loaded</option>
+            <option>at receiver</option><option>delivered</option><option>on break</option><option>34 hr reset</option><option>breakdown</option>
+          </select>
+        </label>
+      </div>
+      <div id="stopsEditor" class="stops-editor"></div>
+      <div class="form-error" id="loadError"></div>
+      <div class="form-actions">
+        <button type="button" class="btn ghost danger" id="completeLoad">
+          <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg> Complete Load
+        </button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">Save Load</button>
+      </div>
+    </form>
+
+    <div class="truck-info" id="dTruck"></div>
+  </div>
+</aside>
+
+<!-- Paste Trip modal -->
+<div class="modal-wrap hidden" id="pasteModal">
+  <form class="modal modal-lg" id="pasteForm" autocomplete="off">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Paste Trip Assignment</div>
+        <div class="modal-sub">Automatically extracts Unit #, Ref #, stops, addresses, and appointments</div>
+      </div>
+      <button type="button" class="icon-btn" data-close-paste><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Dispatch message</span>
+        <textarea id="pasteText" rows="7" class="mono small" placeholder="Paste your full trip message here (from Telegram, email, or TMS)…"></textarea>
+      </label>
+
+      <div id="pastePreview" class="paste-preview hidden">
+        <div class="field-row">
+          <label class="field">
+            <span>Assign to truck <em id="pasteMatchHint" class="tz-hint"></em></span>
+            <select id="pasteTruckSelect" required></select>
+          </label>
+          <label class="field">
+            <span>Load # (from Ref #)</span>
+            <input id="pasteLoadNum" class="mono" placeholder="REF #" />
+          </label>
+        </div>
+        <div id="pasteMeta" class="paste-meta"></div>
+        <div id="pasteStopsList" class="paste-stops"></div>
+      </div>
+
+      <div class="form-error" id="pasteError"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="pasteClear">Clear</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-close-paste>Cancel</button>
+      <button type="submit" class="btn primary" id="pasteSubmit" disabled>Assign Trip</button>
+    </div>
+  </form>
+</div>
+
+<!-- Truck modal -->
+<div class="modal-wrap hidden" id="truckModal">
+  <form class="modal" id="truckForm" autocomplete="off">
+    <div class="modal-head">
+      <div class="modal-title" id="truckModalTitle">Add Truck</div>
+      <button type="button" class="icon-btn" data-close><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <label class="field"><span>Truck # *</span><input name="truckNumber" class="mono" required placeholder="401" /></label>
+        <label class="field"><span>Driver (optional)</span><input name="driverName" placeholder="Driver name" /></label>
+      </div>
+      <label class="field"><span>Samsara share link *</span><input name="link" class="mono small" required placeholder="https://cloud.samsara.com/o/…/fleet/viewer/…" /></label>
+      <div class="field-row">
+        <label class="field"><span>Link expires</span><input name="linkExpires" type="date" /></label>
+        <label class="field"><span>Notes</span><input name="notes" placeholder="Reefer, dry van, team…" /></label>
+      </div>
+      <div class="form-error" id="truckError"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save Truck</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

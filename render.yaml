@@ -1,0 +1,19 @@
+# Render Blueprint: New > Blueprint > pick this repo
+services:
+  - type: web
+    name: eta-tracker
+    runtime: docker
+    plan: starter            # persistent disks need a paid plan
+    region: ohio
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_PASSWORD    # team password - set it in the Render dashboard
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TZ
+        value: America/New_York
+    disk:
+      name: eta-data
+      mountPath: /data
+      sizeGB: 1
