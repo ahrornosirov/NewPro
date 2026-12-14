@@ -3,7 +3,7 @@ services:
   - type: web
     name: eta-tracker
     runtime: docker
-    plan: starter            # persistent disks need a paid plan
+    plan: 0.5c-512mb         # $7/mo, 512 MB; persistent disks need a paid plan. If it runs out of memory, use 1c-2g
     region: ohio
     healthCheckPath: /healthz
     envVars:
@@ -13,6 +13,8 @@ services:
         generateValue: true
       - key: TZ
         value: America/New_York
+      - key: REFRESH_CONCURRENCY   # Chromium pages at once; lower uses less memory
+        value: "2"
     disk:
       name: eta-data
       mountPath: /data

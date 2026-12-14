@@ -17,7 +17,7 @@ const { parseTripMessage } = require('./lib/parser');
 
 const PORT = Number(process.env.PORT) || 3001;
 const REFRESH_MS = (Number(process.env.REFRESH_MINUTES) || 2) * 60 * 1000;
-const CONCURRENCY = 3;
+const CONCURRENCY = Math.max(1, Number(process.env.REFRESH_CONCURRENCY) || 3); // fewer = less memory for Chromium
 const LINK_DAYS = 365;
 
 // Geofence & Alert thresholds
@@ -650,7 +650,21 @@ const SESSION_DAYS = Number(process.env.SESSION_DAYS) || 30;
 const COOKIE = 'eta_session';
 const loginFails = new Map(); // ip -> { n, until }
 
-function sign(v) { return crypto.createHmac('sha256', SESSION_SECRET).update(v).digest('hex'); }
+// In the cloud (NODE_ENV=production, set by the Dockerfile) never run without a password:
+// the dashboard holds live GPS share links and customer loads.
+if (process.env.NODE_ENV === 'production' && !APP_PASSWORD && process.env.ALLOW_NO_PASSWORD !== '1') {
+  console.error('APP_PASSWORD is not set. Refusing to start without a team password in production.');
+  process.exit(1);
+}
+if (APP_PASSWORD && APP_PASSWORD.length < 12) {
+  console.warn('Warning: APP_PASSWORD is short. Use 12+ characters (a few random words works well).');
+}
+if (APP_PASSWORD && !process.env.SESSION_SECRET) {
+  console.warn('Warning: SESSION_SECRET is not set, so everyone is signed out on every restart.');
+}
+
+// The password is part of what's signed, so changing APP_PASSWORD signs everyone out.
+function sign(v) { return crypto.createHmac('sha256', SESSION_SECRET).update(`${v}|${APP_PASSWORD}`).digest('hex'); }
 function makeSession() {
   const exp = String(Date.now() + SESSION_DAYS * 864e5);
   return `${exp}.${sign(exp)}`;
@@ -716,7 +730,9 @@ async function handleAuth(req, res, url) {
       res.end(); return true;
     }
     const n = (f ? f.n : 0) + 1;
+    if (loginFails.size > 5000) loginFails.clear(); // keep memory bounded
     loginFails.set(ip, { n, until: n >= 5 ? Date.now() + 5 * 60e3 : 0 });
+    await new Promise((r) => setTimeout(r, 1000)); // slow down password guessing
     loginPage(res, 'Wrong password.'); return true;
   }
   if (validSession(req)) return false;
@@ -725,7 +741,13 @@ async function handleAuth(req, res, url) {
 }
 
 // ---------- routes ----------
+const SECURITY_HEADERS = {
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
 const server = http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   const url = new URL(req.url, 'http://x');
   const parts = url.pathname.split('/').filter(Boolean);
   try {
